@@ -1,0 +1,13 @@
+[tool.ruff]
+exclude = [
+    "env",
+    "venv",
+    ".venv",
+    "__pycache__",
+    ".git",
+    ".pytest_cache",
+    ".mypy_cache",
+]
+
+line-length = 100
+target-version = "py311" 

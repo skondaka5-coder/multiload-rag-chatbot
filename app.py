@@ -1,231 +1,138 @@
-import streamlit as st
 import os
 
-from utils.loader import load_pdf
-from utils.chunker import chunk_documents
-from utils.retriever import (
-    build_vector_store,
-    load_vector_store,
-    vector_store_exists
-)
-from utils.agent_router import coordinator, get_llm
+import streamlit as st
+from PIL import Image
+
 from config import DATA_DIR, TOP_K
+from utils.agent_router import coordinator, get_llm
+from utils.chunker import chunk_documents
+from utils.image_analyzer import analyze_image
+from utils.loader import load_pdf
+from utils.retriever import build_vector_store, load_vector_store, vector_store_exists
 
-# --------------------------------------------------
-# Page Config
-# --------------------------------------------------
+st.set_page_config(page_title="Multi-RAG + Image Analyzer", page_icon="📚", layout="wide")
 
-st.set_page_config(
-    page_title="Multi-RAG Book Q&A",
-    page_icon="📚",
-    layout="wide"
-)
+# Create required folders
+os.makedirs(DATA_DIR, exist_ok=True)
 
-# --------------------------------------------------
-# Sidebar
-# --------------------------------------------------
+# ---------------- Sidebar ----------------
 
-st.sidebar.header("🤖 AI Provider")
+st.sidebar.header("⚙ Settings")
 
-provider = st.sidebar.selectbox(
-    "Select Provider",
-    ["Local Qwen", "Groq", "OpenAI"]
-)
+language = st.sidebar.selectbox("Language", ["English", "Telugu"])
 
-api_key = st.sidebar.text_input(
-    "API Key (optional)",
-    type="password"
-)
+top_k = st.sidebar.slider("Top K chunks", 1, 10, TOP_K)
 
-language = st.sidebar.selectbox(
-    "Language",
-    ["English", "Telugu"]
-)
+validate_answers = st.sidebar.checkbox("Enable Validation", value=False)
 
 st.sidebar.divider()
-
-st.sidebar.title("⚙️ Settings")
-
-top_k = st.sidebar.slider(
-    "Number of chunks to retrieve (k)",
-    1,
-    10,
-    TOP_K
-)
-
-validate_answers = st.sidebar.checkbox(
-    "Enable answer validation",
-    value=False
-)
-
-st.sidebar.divider()
-
-st.sidebar.markdown("### Index Status")
 
 if vector_store_exists():
-    st.sidebar.success("Vector store ready ✅")
+    st.sidebar.success("Vector Store Ready ✅")
 else:
-    st.sidebar.warning("No vector store found ⚠️")
+    st.sidebar.warning("No Vector Store Found ⚠️")
 
-# --------------------------------------------------
-# Main UI
-# --------------------------------------------------
+# ---------------- Main ----------------
 
-st.title("📚 Multi-RAG Book Q&A System")
+st.title("📚 Multi-RAG + Image Analyzer (Ollama)")
 
-st.caption(
-    "Upload a PDF, build an index, and ask questions using Retrieval-Augmented Generation (RAG)."
-)
+tab1, tab2 = st.tabs(["📥 Index PDF", "💬 Chat & Image Analysis"])
 
-st.info(
-    f"Current Provider: {provider} | Language: {language}"
-)
-
-tab1, tab2 = st.tabs(
-    ["📥 Index Document", "💬 Ask Questions"]
-)
-
-# --------------------------------------------------
-# TAB 1 - INDEX DOCUMENT
-# --------------------------------------------------
+# ==================================================
+# TAB 1 - PDF INDEXING
+# ==================================================
 
 with tab1:
+    uploaded_pdf = st.file_uploader("Upload PDF", type=["pdf"])
 
-    uploaded_file = st.file_uploader(
-        "Upload your book (PDF)",
-        type=["pdf"]
-    )
-
-    if uploaded_file:
-
-        file_path = os.path.join(
-            DATA_DIR,
-            uploaded_file.name
-        )
+    if uploaded_pdf:
+        file_path = os.path.join(DATA_DIR, uploaded_pdf.name)
 
         with open(file_path, "wb") as f:
-            f.write(uploaded_file.getbuffer())
+            f.write(uploaded_pdf.getbuffer())
 
-        st.success(
-            f"File saved: {uploaded_file.name}"
-        )
+        st.success("PDF Uploaded Successfully")
 
-        if st.button("🔄 Build / Rebuild Index"):
+        if st.button("Build Index"):
+            with st.spinner("Building Vector Store..."):
+                pages = load_pdf(file_path)
 
-            status = st.status(
-                "Processing document...",
-                expanded=True
-            )
+                chunks = chunk_documents(pages)
 
-            status.write(
-                "Step 1/3: Loading pages..."
-            )
+                build_vector_store(chunks)
 
-            pages = load_pdf(file_path)
+            st.success("Index Built Successfully ✅")
 
-            status.write(
-                f"Loaded {len(pages)} pages"
-            )
-
-            status.write(
-                "Step 2/3: Splitting into chunks..."
-            )
-
-            chunks = chunk_documents(pages)
-
-            status.write(
-                f"Created {len(chunks)} chunks"
-            )
-
-            status.write(
-                "Step 3/3: Building vector store..."
-            )
-
-            build_vector_store(chunks)
-
-            status.update(
-                label="Indexing complete ✅",
-                state="complete"
-            )
-
-            st.success(
-                "Document indexed successfully. Go to 'Ask Questions' tab."
-            )
-
-# --------------------------------------------------
-# TAB 2 - ASK QUESTIONS
-# --------------------------------------------------
+# ==================================================
+# TAB 2 - IMAGE ANALYZER + CHAT
+# ==================================================
 
 with tab2:
+    st.subheader("🖼 Image Analyzer")
+
+    uploaded_image = st.file_uploader("Upload Image", type=["jpg", "jpeg", "png"])
+
+    if uploaded_image:
+        image = Image.open(uploaded_image)
+
+        st.image(image, caption="Uploaded Image", use_container_width=True)
+
+        if st.button("Analyze Image"):
+            try:
+                with st.spinner("Analyzing Image..."):
+                    result = analyze_image(uploaded_image)
+
+                st.success("Analysis Complete ✅")
+
+                st.write(result)
+
+            except Exception as e:
+                st.error(f"Error: {str(e)}")
+
+    st.divider()
+
+    # ==========================================
+    # DOCUMENT CHAT
+    # ==========================================
+
+    st.subheader("💬 Document Chat")
 
     if not vector_store_exists():
-
-        st.info(
-            "Please index a document first in the 'Index Document' tab."
-        )
+        st.info("Upload and index a PDF first.")
 
     else:
-
         if "history" not in st.session_state:
             st.session_state.history = []
 
-        query = st.chat_input(
-            "Ask a question about the book..."
-        )
+        query = st.chat_input("Ask a question about your document...")
 
         if query:
+            try:
+                vectordb = load_vector_store()
 
-            vectordb = load_vector_store()
+                llm = get_llm("Ollama")
 
-            # Local LLM
-            llm = get_llm()
+                result = coordinator(vectordb, llm, query, k=top_k, validate=validate_answers)
 
-            with st.spinner("Thinking..."):
+                st.session_state.history.append((query, result))
 
-                result = coordinator(
-                    vectordb,
-                    llm,
-                    query,
-                    k=top_k,
-                    validate=validate_answers
-                )
+            except Exception as e:
+                st.error(f"Error: {str(e)}")
 
-            st.session_state.history.append(
-                (query, result)
-            )
-
-        for q, result in reversed(
-            st.session_state.history
-        ):
-
+        for q, result in reversed(st.session_state.history):
             with st.chat_message("user"):
                 st.write(q)
 
             with st.chat_message("assistant"):
-
                 st.write(result["answer"])
 
-                if result["validation"]:
+                if result.get("validation"):
+                    st.caption(result["validation"])
 
-                    if "VALID" in result["validation"]:
-                        st.caption(
-                            "✅ Validation: Answer supported by context"
-                        )
-                    else:
-                        st.caption(
-                            f"⚠️ Validation: {result['validation']}"
-                        )
-
-                with st.expander("📄 Sources"):
-
+                with st.expander("Sources"):
                     for s in result["sources"]:
+                        st.write(f"Page {s['page']}")
 
-                        st.markdown(
-                            f"**Page {s['page']}** (score: {s['score']})"
-                        )
-
-                        st.write(
-                            s["snippet"]
-                        )
+                        st.write(s["snippet"])
 
                         st.divider()
