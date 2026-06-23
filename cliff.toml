@@ -1,0 +1,6 @@
+[changelog]
+header = "# Changelog\n"
+
+[git]
+conventional_commits = true
+filter_unconventional = false
