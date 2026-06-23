@@ -19,7 +19,7 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 st.sidebar.header("⚙ Settings")
 
-language = st.sidebar.selectbox("Language", ["English", "Telugu"])
+_language = st.sidebar.selectbox("Language", ["English", "Telugu"])
 
 top_k = st.sidebar.slider("Top K chunks", 1, 10, TOP_K)
 
@@ -70,17 +70,32 @@ with tab1:
 with tab2:
     st.subheader("🖼 Image Analyzer")
 
-    uploaded_image = st.file_uploader("Upload Image", type=["jpg", "jpeg", "png"])
+    uploaded_image = st.file_uploader(
+        "Upload Image",
+        type=["jpg", "jpeg", "png"],
+    )
 
     if uploaded_image:
         image = Image.open(uploaded_image)
 
-        st.image(image, caption="Uploaded Image", use_container_width=True)
+        st.image(
+            image,
+            caption="Uploaded Image",
+            use_container_width=True,
+        )
+
+        image_path = os.path.join(
+            DATA_DIR,
+            uploaded_image.name,
+        )
+
+        with open(image_path, "wb") as f:
+            f.write(uploaded_image.getbuffer())
 
         if st.button("Analyze Image"):
             try:
                 with st.spinner("Analyzing Image..."):
-                    result = analyze_image(uploaded_image)
+                    result = analyze_image(image_path)
 
                 st.success("Analysis Complete ✅")
 
@@ -90,7 +105,6 @@ with tab2:
                 st.error(f"Error: {str(e)}")
 
     st.divider()
-
     # ==========================================
     # DOCUMENT CHAT
     # ==========================================

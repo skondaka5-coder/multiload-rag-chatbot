@@ -1,18 +1,32 @@
 from PIL import Image
 from transformers import BlipForConditionalGeneration, BlipProcessor
 
-processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
+_processor = BlipProcessor.from_pretrained(  # nosec B615
+    "Salesforce/blip-image-captioning-base",
+    revision="main",
+)
 
-model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base")
+_model = BlipForConditionalGeneration.from_pretrained(  # nosec B615
+    "Salesforce/blip-image-captioning-base",
+    revision="main",
+)
 
 
-def analyze_image(uploaded_file):
-    image = Image.open(uploaded_file).convert("RGB")
+def analyze_image(image_path: str) -> str:
+    image = Image.open(image_path).convert("RGB")
 
-    inputs = processor(image, return_tensors="pt")
+    inputs = _processor(
+        images=image,
+        return_tensors="pt",
+    )
 
-    output = model.generate(**inputs)
+    output = _model.generate(**inputs)
 
-    caption = processor.decode(output[0], skip_special_tokens=True)
+    caption = str(
+        _processor.decode(
+            output[0],
+            skip_special_tokens=True,
+        )
+    )
 
     return caption

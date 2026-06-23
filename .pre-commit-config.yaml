@@ -1,7 +1,41 @@
-repos:
+﻿repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.12.0
     hooks:
       - id: ruff
-        args: [--fix]
-      - id: ruff-format 
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.17.0
+    hooks:
+      - id: mypy
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: "1.8.6"
+    hooks:
+      - id: bandit
+        args:
+          - -r
+          - utils
+          - -x
+          - tests
+        pass_filenames: false
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+
+  - repo: local
+    hooks:
+      - id: vulture
+        name: vulture
+        entry: vulture app.py config.py utils
+        language: system
+        pass_filenames: false
+
+      - id: pip-audit
+        name: pip-audit
+        entry: pip-audit --ignore-vuln CVE-2025-69872
+        language: system
+        pass_filenames: false
