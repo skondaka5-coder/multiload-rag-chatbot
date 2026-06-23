@@ -1,51 +1,55 @@
 image: python:3.11
 
 stages:
-  - lint
-  - test
-  - security
+
+* lint
+* format
+* type_check
+* test
+* security
 
 before_script:
-  - pip install -r requirements.txt
-  - pip install ruff mypy pytest pytest-cov bandit vulture pip-audit
+
+* pip install -r requirements.txt
+* pip install ruff mypy pytest pytest-cov bandit vulture pip-audit
 
 ruff:
-  stage: lint
-  script:
-    - ruff check .
+stage: lint
+script:
+- ruff check .
 
 ruff-format:
-  stage: lint
-  script:
-    - ruff format --check .
+stage: format
+script:
+- ruff format --check .
 
 mypy:
-  stage: lint
-  script:
-    - mypy .
+stage: type_check
+script:
+- mypy .
 
 tests:
-  stage: test
-  script:
-    - pytest --cov=. --cov-report=term --cov-report=xml
-  coverage: '/TOTAL.*\s+(\d+%)$/'
-  artifacts:
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage.xml
+stage: test
+script:
+- pytest --cov=. --cov-report=term --cov-report=xml
+coverage: '/TOTAL.*\s+(\d+%)$/'
+artifacts:
+reports:
+coverage_report:
+coverage_format: cobertura
+path: coverage.xml
 
 bandit:
-  stage: security
-  script:
-    - bandit -r utils
+stage: security
+script:
+- bandit -r utils
 
 vulture:
-  stage: security
-  script:
-    - vulture .
+stage: security
+script:
+- vulture .
 
 pip-audit:
-  stage: security
-  script:
-    - pip-audit --ignore-vuln CVE-2025-69872
+stage: security
+script:
+- pip-audit --ignore-vuln CVE-2025-69872
