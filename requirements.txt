@@ -14,3 +14,4 @@ openai-whisper
 moviepy
 pymupdf4llm
 llama-cpp-python
+Pillow

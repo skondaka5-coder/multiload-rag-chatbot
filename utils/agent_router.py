@@ -33,7 +33,15 @@ QUESTION:
 ANSWER:
 """
 
-    response = ollama.chat(model="llama3.2", messages=[{"role": "user", "content": prompt}])
+    response = ollama.chat(
+        model="llama3.2",
+        messages=[
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        ],
+    )
 
     answer = response["message"]["content"]
 
@@ -42,4 +50,8 @@ ANSWER:
     if validate:
         validation = "Generated using Ollama + RAG"
 
-    return {"answer": answer, "sources": docs, "validation": validation}
+    return {
+        "answer": answer,
+        "sources": docs,
+        "validation": validation,
+    }

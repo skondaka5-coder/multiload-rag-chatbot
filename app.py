@@ -8,9 +8,17 @@ from utils.agent_router import coordinator, get_llm
 from utils.chunker import chunk_documents
 from utils.image_analyzer import analyze_image
 from utils.loader import load_pdf
-from utils.retriever import build_vector_store, load_vector_store, vector_store_exists
+from utils.retriever import (
+    build_vector_store,
+    load_vector_store,
+    vector_store_exists,
+)
 
-st.set_page_config(page_title="Multi-RAG + Image Analyzer", page_icon="📚", layout="wide")
+st.set_page_config(
+    page_title="Multi-RAG + Image Analyzer",
+    page_icon="📚",
+    layout="wide",
+)
 
 # Create required folders
 os.makedirs(DATA_DIR, exist_ok=True)
@@ -19,11 +27,17 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 st.sidebar.header("⚙ Settings")
 
-_language = st.sidebar.selectbox("Language", ["English", "Telugu"])
+_language = st.sidebar.selectbox(
+    "Language",
+    ["English", "Telugu"],
+)
 
 top_k = st.sidebar.slider("Top K chunks", 1, 10, TOP_K)
 
-validate_answers = st.sidebar.checkbox("Enable Validation", value=False)
+validate_answers = st.sidebar.checkbox(
+    "Enable Validation",
+    value=False,
+)
 
 st.sidebar.divider()
 
@@ -36,17 +50,25 @@ else:
 
 st.title("📚 Multi-RAG + Image Analyzer (Ollama)")
 
-tab1, tab2 = st.tabs(["📥 Index PDF", "💬 Chat & Image Analysis"])
+tab1, tab2 = st.tabs(
+    ["📥 Index PDF", "💬 Chat & Image Analysis"],
+)
 
 # ==================================================
 # TAB 1 - PDF INDEXING
 # ==================================================
 
 with tab1:
-    uploaded_pdf = st.file_uploader("Upload PDF", type=["pdf"])
+    uploaded_pdf = st.file_uploader(
+        "Upload PDF",
+        type=["pdf"],
+    )
 
     if uploaded_pdf:
-        file_path = os.path.join(DATA_DIR, uploaded_pdf.name)
+        file_path = os.path.join(
+            DATA_DIR,
+            uploaded_pdf.name,
+        )
 
         with open(file_path, "wb") as f:
             f.write(uploaded_pdf.getbuffer())
@@ -56,9 +78,7 @@ with tab1:
         if st.button("Build Index"):
             with st.spinner("Building Vector Store..."):
                 pages = load_pdf(file_path)
-
                 chunks = chunk_documents(pages)
-
                 build_vector_store(chunks)
 
             st.success("Index Built Successfully ✅")
@@ -98,13 +118,13 @@ with tab2:
                     result = analyze_image(image_path)
 
                 st.success("Analysis Complete ✅")
-
                 st.write(result)
 
             except Exception as e:
-                st.error(f"Error: {str(e)}")
+                st.error(f"Error: {e}")
 
     st.divider()
+
     # ==========================================
     # DOCUMENT CHAT
     # ==========================================
@@ -118,20 +138,29 @@ with tab2:
         if "history" not in st.session_state:
             st.session_state.history = []
 
-        query = st.chat_input("Ask a question about your document...")
+        query = st.chat_input(
+            "Ask a question about your document...",
+        )
 
         if query:
             try:
                 vectordb = load_vector_store()
-
                 llm = get_llm("Ollama")
 
-                result = coordinator(vectordb, llm, query, k=top_k, validate=validate_answers)
+                result = coordinator(
+                    vectordb,
+                    llm,
+                    query,
+                    k=top_k,
+                    validate=validate_answers,
+                )
 
-                st.session_state.history.append((query, result))
+                st.session_state.history.append(
+                    (query, result),
+                )
 
             except Exception as e:
-                st.error(f"Error: {str(e)}")
+                st.error(f"Error: {e}")
 
         for q, result in reversed(st.session_state.history):
             with st.chat_message("user"):
@@ -144,9 +173,9 @@ with tab2:
                     st.caption(result["validation"])
 
                 with st.expander("Sources"):
-                    for s in result["sources"]:
-                        st.write(f"Page {s['page']}")
-
-                        st.write(s["snippet"])
-
+                    for source in result["sources"]:
+                        st.write(
+                            f"Page {source['page']}",
+                        )
+                        st.write(source["snippet"])
                         st.divider()

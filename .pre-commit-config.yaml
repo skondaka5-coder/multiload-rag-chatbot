@@ -10,6 +10,32 @@
     hooks:
       - id: mypy
 
+  - repo: https://github.com/PyCQA/pylint
+    rev: v3.3.7
+    hooks:
+      - id: pylint
+        args:
+          - --rcfile=.pylintrc
+
+  - repo: https://github.com/PyCQA/flake8
+    rev: 7.3.0
+    hooks:
+      - id: flake8
+
+  - repo: https://github.com/asottile/pyupgrade
+    rev: v3.21.0
+    hooks:
+      - id: pyupgrade
+        args:
+          - --py311-plus
+
+  - repo: https://github.com/semgrep/pre-commit
+    rev: v1.167.0
+    hooks:
+      - id: semgrep
+        args:
+          - --config=auto
+
   - repo: https://github.com/PyCQA/bandit
     rev: "1.8.6"
     hooks:
@@ -38,4 +64,4 @@
         name: pip-audit
         entry: pip-audit --ignore-vuln CVE-2025-69872
         language: system
-        pass_filenames: false
+        pass_filenames: false 

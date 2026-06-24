@@ -18,7 +18,7 @@ def build_vector_store(chunks):
 
 
 def load_vector_store():
-    with open(STORE_FILE, "r", encoding="utf-8") as f:
+    with open(STORE_FILE, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -27,6 +27,12 @@ def search(query, vectordb, k=3):
 
     for chunk in vectordb:
         if query.lower() in chunk["text"].lower():
-            results.append({"page": chunk["page"], "snippet": chunk["text"][:200], "score": 1.0})
+            results.append(
+                {
+                    "page": chunk["page"],
+                    "snippet": chunk["text"][:200],
+                    "score": 1.0,
+                }
+            )
 
     return results[:k]
