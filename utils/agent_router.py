@@ -1,4 +1,7 @@
-import ollama
+try:
+    import ollama
+except ImportError:
+    ollama = None 
 
 from utils.retriever import search
 
