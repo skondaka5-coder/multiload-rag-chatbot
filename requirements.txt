@@ -10,7 +10,6 @@ python-dotenv
 transformers
 torch
 accelerate
-openai-whisper
-moviepy
 pymupdf4llm
 Pillow
+ollama 
